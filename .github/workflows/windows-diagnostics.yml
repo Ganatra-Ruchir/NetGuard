@@ -1,0 +1,18 @@
+name: Windows diagnostics
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: windows-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - shell: powershell
+        run: |
+          & ./workbench/windows-diagnostics.ps1 -OutputPath "$env:RUNNER_TEMP/netguard.json"
+          $d = Get-Content "$env:RUNNER_TEMP/netguard.json" -Raw | ConvertFrom-Json
+          if ($d.schema -ne 'netguard.local.v1' -or $d.receivedBytes -notmatch '^\d+$' -or $d.sentBytes -notmatch '^\d+$') { throw 'Invalid report' }
+      - run: node --check workbench/local.js
