@@ -6,9 +6,9 @@ Own the implementation where doing so improves portability, transparency and con
 | --- | --- | --- |
 | Telemetry data model and counter math | Our no_std, allocation-free Rust library | Verified on host and bare-metal compilation |
 | Driver boundary | Our read-only sample contract and virtual interface | Test independently of actual hardware |
-| Host interface enumeration | Windows IP Helper bindings, isolated | Native driver interface after hardware documentation and a compatible test device |
+| Host interface enumeration | Windows IP Helper and Linux sysfs backends, isolated | Native driver interface after hardware documentation and a compatible test device |
 | Display transport | Rust standard-library loopback server | Separate presentation from hardware core |
-| OS kernel | Initial Multiboot VM kernel; page arena, software interrupt and cooperative model | Boot-test verification, paging, hardware interrupts and real task isolation |
+| OS kernel | Multiboot VM kernel; page arena, supervisor paging, PIT timer, software interrupt and cooperative model | Per-process address spaces, user/kernel isolation and real scheduling |
 | Network transport | Bounded in-memory datagram queue, no real network | Independent protocol foundations and isolated virtual-device interoperability |
 | Physical wireless driver | Not implemented | Choose documented compatible hardware, validate in a dedicated VM or device lab |
 | Network authentication and protected credential store | Separate educational service prototype | Native OS service for its own authorized connections; no importing existing OS credentials |
