@@ -17,6 +17,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
+      - run: cargo test --manifest-path core/Cargo.toml
       - run: cargo test
       - run: cargo run -- --self-test
       - run: cargo build --release
@@ -25,3 +26,16 @@ jobs:
           name: netguard-native-windows
           path: native/target/release/netguard-native.exe
           if-no-files-found: error
+  portable-core:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: native/core
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: cargo test --offline
+      - run: rustup target add x86_64-unknown-none
+      - run: cargo build --offline --target x86_64-unknown-none --release

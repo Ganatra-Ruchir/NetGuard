@@ -24,3 +24,15 @@ Laptop network adapter → installed Windows driver/network stack → IP Helper 
 This is the first backend, not a new OS. A driver, kernel, radio authentication and connection manager are separate projects. The existing PowerShell monitor remains available; its other diagnostics are not yet ported. Link rates are not internet speed, and a Wi-Fi interface marked Up is not proof of an authenticated hotspot or internet connection. Counters are cumulative.
 
 Reference: https://learn.microsoft.com/en-us/windows/win32/api/netioapi/nf-netioapi-getiftable2
+
+## Independent portable core
+
+The `core/` crate has zero external Cargo dependencies, uses `#![no_std]`, forbids unsafe code, and builds without an OS target. It defines our own interface states, link kinds, monotonic counter samples, rate validation and read-only source contract. Its virtual interface is explicitly synthetic and has no hardware or socket access. The native dashboard now uses core link/status labels; the new rate model is tested separately and is not yet wired into live counter display.
+
+The Windows-specific native bindings are isolated in `src/platform/windows.rs`. They remain necessary for hardware access on Windows, and the OS random generator remains necessary for a secure local URL. Do not replace cryptographic primitives or system randomness with unreviewed homegrown implementations.
+
+    cargo test --manifest-path core/Cargo.toml --offline
+    rustup target add x86_64-unknown-none
+    cargo build --manifest-path core/Cargo.toml --offline --target x86_64-unknown-none --release
+
+The bare-metal build is a library, not a bootable OS or physical Wi-Fi driver. See SELF_RELIANCE.md for milestones.
