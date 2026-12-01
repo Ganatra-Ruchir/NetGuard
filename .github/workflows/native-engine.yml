@@ -1,0 +1,27 @@
+name: Rust native network engine
+on:
+  push:
+    paths: ['native/**', '.github/workflows/native-engine.yml']
+  pull_request:
+    paths: ['native/**', '.github/workflows/native-engine.yml']
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: native
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: cargo test
+      - run: cargo run -- --self-test
+      - run: cargo build --release
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: netguard-native-windows
+          path: native/target/release/netguard-native.exe
+          if-no-files-found: error
