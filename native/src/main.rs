@@ -28,6 +28,9 @@ fn status(value: i32) -> &'static str {
     match value { 1 => LinkState::Up, 2 => LinkState::Down, 3 => LinkState::Testing,
         5 => LinkState::Dormant, 6 => LinkState::NotPresent, 7 => LinkState::LowerLayerDown, _ => LinkState::Unknown }.label()
 }
+fn counter_text(value: u64) -> String {
+    if value == u64::MAX { "Unavailable".into() } else { value.to_string() }
+}
 fn speed(value: u64) -> String {
     if value == 0 || value == u64::MAX { "Unavailable".into() }
     else { format!("{:.2}", value as f64 / 1_000_000.0) }
@@ -35,12 +38,15 @@ fn speed(value: u64) -> String {
 #[cfg(windows)]
 #[path = "platform/windows.rs"]
 mod platform;
-#[cfg(not(windows))]
+#[cfg(target_os = "linux")]
+#[path = "platform/linux.rs"]
+mod platform;
+#[cfg(not(any(windows, target_os = "linux")))]
 mod platform {
     use super::Adapter;
     use std::io;
-    pub fn adapters() -> io::Result<Vec<Adapter>> { Err(io::Error::other("Windows backend required")) }
-    pub fn token() -> io::Result<String> { Err(io::Error::other("Windows backend required")) }
+    pub fn adapters() -> io::Result<Vec<Adapter>> { Err(io::Error::other("Windows or Linux backend required")) }
+    pub fn token() -> io::Result<String> { Err(io::Error::other("Windows or Linux backend required")) }
 }
 
 fn render(result: io::Result<Vec<Adapter>>) -> String {
@@ -55,7 +61,7 @@ fn render(result: io::Result<Vec<Adapter>>) -> String {
                 for a in rows {
                     body.push_str(&format!("<tr><td>{} <small>#{}</small></td><td>{}</td><td>{}</td><td>{}</td><td>{}</td><td>{}</td><td>{}</td><td>{}</td><td>{}</td></tr>",
                         escape(&a.name),a.index,kind(a.kind),status(a.status),speed(a.rx_speed),speed(a.tx_speed),
-                        a.received,a.sent,a.rx_errors,a.tx_errors));
+                        counter_text(a.received),counter_text(a.sent),counter_text(a.rx_errors),counter_text(a.tx_errors)));
                 }
                 body.push_str("</tbody></table></div>");
             }
@@ -103,7 +109,7 @@ fn serve(mut stream: TcpStream, host: &str, token: &str) -> io::Result<()> {
     write!(stream,"HTTP/1.1 {code}\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {}\r\nCache-Control: no-store\r\nContent-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; form-action 'none'; base-uri 'none'\r\nX-Content-Type-Options: nosniff\r\nX-Frame-Options: DENY\r\nReferrer-Policy: no-referrer\r\nConnection: close\r\n\r\n{body}",body.len())
 }
 fn main() -> io::Result<()> {
-    if !cfg!(windows) { return Err(io::Error::other("Windows backend required")); }
+    if !cfg!(any(windows, target_os = "linux")) { return Err(io::Error::other("Windows or Linux backend required")); }
     if std::env::args().nth(1).as_deref() == Some("--self-test") {
         let adapters = platform::adapters()?;
         println!("Native interface query succeeded: {} interfaces. No private identifiers printed.", adapters.len());
