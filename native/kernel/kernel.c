@@ -10,6 +10,11 @@ _Static_assert(sizeof(void*) == 4, "32-bit target required");
 static u8 pages[PAGE_COUNT][PAGE_SIZE] __attribute__((aligned(PAGE_SIZE)));
 static u32 page_bits;
 volatile u32 interrupt_count;
+volatile u32 timer_ticks;
+extern void timer_interrupt(void);
+static u32 directory[1024] __attribute__((aligned(4096)));
+static u32 identity_table[1024] __attribute__((aligned(4096)));
+static u32 alias_table[1024] __attribute__((aligned(4096)));
 extern void test_interrupt(void), interrupt_30(void), unexpected_interrupt(void);
 
 static void out8(u16 port,u8 value){__asm__ volatile("outb %0,%1"::"a"(value),"Nd"(port));}
@@ -83,6 +88,59 @@ static void interrupts_init(void){
     struct idt_ptr p={(u16)(sizeof(idt)-1),(u32)idt};
     __asm__ volatile("lidt %0"::"m"(p):"memory");
 }
+static void paging_test(void){
+    /* Small VM-only address space. Supervisor pages, no user processes. */
+    check((u32)&pages[PAGE_COUNT-1][PAGE_SIZE-1]<0x400000u &&
+        (u32)&alias_table[1023]<0x400000u &&
+        (u32)&identity_table[1023]<0x400000u &&
+        (u32)&directory[1023]<0x400000u,"paging structures within identity range");
+    for(u32 i=0;i<1024;i++){
+        directory[i]=0;alias_table[i]=0;
+        identity_table[i]=i ? (i*PAGE_SIZE)|3u : 0;
+    }
+    directory[0]=(u32)identity_table|3u;
+    directory[1]=(u32)alias_table|3u;
+    u32 cr0;
+    __asm__ volatile("mov %0,%%cr3"::"r"((u32)directory):"memory");
+    __asm__ volatile("mov %%cr0,%0":"=r"(cr0));
+    cr0|=0x80010000u;
+    __asm__ volatile("mov %0,%%cr0"::"r"(cr0):"memory");
+    __asm__ volatile("mov %%cr0,%0":"=r"(cr0));
+    check((cr0&0x80010000u)==0x80010000u,"hardware paging enabled");
+    check(identity_table[0]==0 && !(directory[0]&4u),"null page unmapped and supervisor mapping");
+    volatile u32 *p=page_alloc();
+    check(p!=0,"paging test page allocated");
+    *p=0x1234abcdu;
+    alias_table[0]=(u32)p|3u;
+    u32 addr=0x400000u;
+    __asm__ volatile("invlpg (%0)"::"r"(addr):"memory");
+    volatile u32 *alias=(volatile u32*)addr;
+    check(*alias==0x1234abcdu,"virtual alias read");
+    *alias=0x2468ace0u;
+    check(*p==0x2468ace0u,"virtual alias write");
+    alias_table[0]=0;
+    __asm__ volatile("invlpg (%0)"::"r"(addr):"memory");
+    check(alias_table[0]==0&&page_free((void*)p),"alias unmapped and page released");
+}
+static void io_wait(void){out8(0x80,0);}
+static void timer_test(void){
+    /* Remap the legacy PIC away from CPU exceptions, then unmask only IRQ0. */
+    gate(0x20,timer_interrupt);
+    out8(0x20,0x11);io_wait();out8(0xa0,0x11);io_wait();
+    out8(0x21,0x20);io_wait();out8(0xa1,0x28);io_wait();
+    out8(0x21,4);io_wait();out8(0xa1,2);io_wait();
+    out8(0x21,1);io_wait();out8(0xa1,1);io_wait();
+    out8(0x21,0xff);out8(0xa1,0xff);
+    timer_ticks=0;
+    out8(0x43,0x36);out8(0x40,(u8)(11932u&0xffu));out8(0x40,(u8)(11932u>>8));
+    out8(0x21,0xfe);
+    __asm__ volatile("sti":::"memory");
+    /* The external VM harness enforces a timeout if interrupts never arrive. */
+    while(timer_ticks<3u)__asm__ volatile("hlt":::"memory");
+    __asm__ volatile("cli":::"memory");
+    out8(0x21,0xff);
+    check(timer_ticks>=3u,"hardware PIT timer interrupts");
+}
 struct task{u32 remaining,steps;};
 static void scheduler_test(void){
     /* Cooperative callbacks; no preemption, context switching, or isolation. */
@@ -97,12 +155,14 @@ static void scheduler_test(void){
 void kernel_main(u32 magic,u32 boot_info){
     (void)boot_info;
     serial_init();
-    print("NETGUARD VM KERNEL v0.1\n");
+    print("NETGUARD VM KERNEL v0.2\n");
     check(magic==0x2badb002,"Multiboot entry");
     interrupts_init();
     test_interrupt();
     check(interrupt_count==1,"software interrupt dispatch");
     memory_test();
+    paging_test();
+    timer_test();
     scheduler_test();
     print("NETGUARD_VM_SELFTEST_OK\n");
     finish(0x10);

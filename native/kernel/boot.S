@@ -46,6 +46,15 @@ interrupt_30:
     incl interrupt_count
     popal
     iret
+.global timer_interrupt
+.type timer_interrupt,@function
+timer_interrupt:
+    pushal
+    incl timer_ticks
+    mov $0x20, %al
+    outb %al, $0x20
+    popal
+    iret
 .global unexpected_interrupt
 .type unexpected_interrupt,@function
 unexpected_interrupt:

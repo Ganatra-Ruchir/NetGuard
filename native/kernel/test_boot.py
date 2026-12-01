@@ -22,7 +22,7 @@ except subprocess.TimeoutExpired as exc:
 output = result.stdout.decode("utf-8", errors="replace")
 print(output)
 expected = [
-    "NETGUARD VM KERNEL v0.1",
+    "NETGUARD VM KERNEL v0.2",
     "PASS Multiboot entry",
     "PASS software interrupt dispatch",
     "PASS page arena exhaustion",
@@ -30,6 +30,14 @@ expected = [
     "PASS double free rejected",
     "PASS page reuse zeroed",
     "PASS page arena released",
+    "PASS paging structures within identity range",
+    "PASS hardware paging enabled",
+    "PASS null page unmapped and supervisor mapping",
+    "PASS paging test page allocated",
+    "PASS virtual alias read",
+    "PASS virtual alias write",
+    "PASS alias unmapped and page released",
+    "PASS hardware PIT timer interrupts",
     "PASS cooperative scheduler model",
     "NETGUARD_VM_SELFTEST_OK",
 ]

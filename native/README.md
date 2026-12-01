@@ -36,3 +36,7 @@ The Windows-specific native bindings are isolated in `src/platform/windows.rs`. 
     cargo build --manifest-path core/Cargo.toml --offline --target x86_64-unknown-none --release
 
 The bare-metal build is a library, not a bootable OS or physical Wi-Fi driver. See SELF_RELIANCE.md for milestones.
+
+## Linux / Kali development
+
+Run `cargo test` and `cargo run -- --self-test` in `native/`. Run `cargo run --release` for the local-only dashboard and type YES. The Linux backend reads only fixed local interface metadata/counters from `/sys/class/net`, and uses system entropy from `/dev/urandom`. No root privileges, shell commands, wireless scans, credentials or remote endpoints are required. Missing values are unavailable, not fabricated; directional link rates are not currently supplied on Linux. Ubuntu CI verifies the executable and native interface query; Kali-specific and physical Wi-Fi runtime testing remain separate.
