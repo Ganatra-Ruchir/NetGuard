@@ -1,0 +1,26 @@
+name: Independent VM kernel
+on:
+  push:
+    paths: ['native/kernel/**', '.github/workflows/vm-kernel.yml']
+  pull_request:
+    paths: ['native/kernel/**', '.github/workflows/vm-kernel.yml']
+permissions:
+  contents: read
+jobs:
+  boot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: native/kernel
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: sudo apt-get update -q && sudo apt-get install -y --no-install-recommends qemu-system-x86
+      - run: make test
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: netguard-vm-kernel
+          path: native/kernel/build/kernel.elf
+          if-no-files-found: error
