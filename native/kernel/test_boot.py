@@ -9,12 +9,16 @@ assert data[:5] == b"\x7fELF\x01", "expected ELF32"
 header = struct.pack("<III", 0x1BADB002, 3, (-0x1BADB002-3) & 0xffffffff)
 offset = data[:8192].find(header)
 assert offset >= 0 and offset % 4 == 0, "missing Multiboot header"
-result = subprocess.run([
+try:
+    result = subprocess.run([
     "qemu-system-i386", "-machine", "pc,accel=tcg", "-m", "32M",
     "-kernel", str(image), "-display", "none", "-serial", "stdio",
-    "-monitor", "none", "-nic", "none", "-no-reboot", "-no-shutdown",
+    "-monitor", "none", "-nic", "none", "-no-reboot",
     "-device", "isa-debug-exit,iobase=0xf4,iosize=0x04"
 ], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=20, check=False)
+except subprocess.TimeoutExpired as exc:
+    print((exc.stdout or b"").decode("utf-8", errors="replace"), flush=True)
+    raise
 output = result.stdout.decode("utf-8", errors="replace")
 print(output)
 expected = [
