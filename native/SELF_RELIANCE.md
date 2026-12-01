@@ -8,10 +8,13 @@ Own the implementation where doing so improves portability, transparency and con
 | Driver boundary | Our read-only sample contract and virtual interface | Test independently of actual hardware |
 | Host interface enumeration | Windows IP Helper bindings, isolated | Native driver interface after hardware documentation and a compatible test device |
 | Display transport | Rust standard-library loopback server | Separate presentation from hardware core |
-| OS kernel | Not implemented | Bootable isolated virtual-machine kernel with memory, interrupts and task isolation |
+| OS kernel | Initial Multiboot VM kernel; page arena, software interrupt and cooperative model | Boot-test verification, paging, hardware interrupts and real task isolation |
+| Network transport | Bounded in-memory datagram queue, no real network | Independent protocol foundations and isolated virtual-device interoperability |
 | Physical wireless driver | Not implemented | Choose documented compatible hardware, validate in a dedicated VM or device lab |
 | Network authentication and protected credential store | Separate educational service prototype | Native OS service for its own authorized connections; no importing existing OS credentials |
 | Cryptography and entropy | OS and standard vetted primitives | Reviewed implementations, hardware entropy where supported, independent verification |
 | Build tools and firmware | External toolchain and device firmware | Explicit inventory; these cannot be declared eliminated by an application refactor |
 
 Bare-metal compilation alone does not prove bootability or hardware support. Real Wi-Fi involves device-specific firmware, radio regulations, interoperability, drivers and a complete operating system. Retain verified host functionality while independently developing and testing replacement layers. No claim of zero external dependencies applies to the Windows executable or the OS project as a whole.
+
+See [kernel/README.md](kernel/README.md) for the exact implemented scope and test procedure. The loopback module is not TCP/IP and is not yet integrated into the VM kernel.
