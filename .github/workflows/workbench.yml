@@ -12,3 +12,15 @@ jobs:
           persist-credentials: false
       - run: node --check workbench/app.js
       - run: node --test workbench/metrics.test.mjs
+
+      - run: node --check workbench/live.js
+      - run: node --test workbench/live.test.mjs
+  windows-companion:
+    runs-on: windows-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - shell: powershell
+        run: .\workbench\NetGuard.ps1 -SelfTest
