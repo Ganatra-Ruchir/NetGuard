@@ -3,6 +3,8 @@
 //! Portable, allocation-free interface telemetry and driver boundary.
 //! No operating-system calls, sockets, credentials, raw packets or dependencies.
 
+pub mod loopback;
+
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum LinkKind { Ethernet, Wifi, Loopback, Tunnel, Other }
 impl LinkKind {
